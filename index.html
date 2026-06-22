@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今早食咩咧！早餐发车专列</title>
+    <style>
+        :root {
+            --theme-color: #e2a038;
+            --bg-color: #fbf5eb;
+            --track-color: #bfa58a;
+            --sign-mcd: #dd1021; /* 麦当当红 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-image: radial-gradient(rgba(226, 160, 56, 0.05) 2px, transparent 0);
+            background-size: 24px 24px;
+        }
+
+        h1 {
+            color: #5c4033;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-shadow: 1px 1px 0 #fff;
+        }
+
+        .subtitle {
+            color: #8c6d53;
+            font-size: 14px;
+            margin-bottom: 40px;
+        }
+
+        /* 音乐控制按钮 */
+        .music-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 2px solid var(--track-color);
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+        .music-btn.playing {
+            animation: rotateBgm 4s linear infinite;
+        }
+
+        /* 核心火车站台容器 */
+        .station-wrapper {
+            position: relative;
+            width: 440px; /* 扩展一点宽度，留给外伸的独立站牌 */
+            height: 440px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 圆形铁轨 */
+        .track {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            border: 8px dashed var(--track-color);
+            border-radius: 50%;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.05), 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        /* 站点基础容器（保持在圆形轨道上分布旋转） */
+        .station-node {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        /* 🌟 1. 改良的圆圈美食展示位：放满纯 png 图片，无任何文字遮挡 */
+        .food-circle {
+            width: 80px;
+            height: 80px;
+            background: #fff;
+            border: 3px solid var(--theme-color);
+            border-radius: 50%;
+            overflow: hidden; /* 保证内部图填满不溢出 */
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .food-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* 💥 核心修正：图片完美全景铺满圆圈 */
+            display: block;
+        }
+
+        /* 🌟 2. 新增：独立路标式仿麦当劳站牌架 */
+        .signpost {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 72px;
+            pointer-events: auto;
+            transition: transform 0.3s;
+        }
+
+        /* 站牌顶部Icon区：包含麦当当专属红黄主题和其他站点白底深棕主题 */
+        .sign-icon-box {
+            width: 42px;
+            height: 42px;
+            background: #fff;
+            border: 2px solid #5c4033;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 900;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        /* 麦当当标志性站牌的配色重写 */
+        .mcd-sign .sign-icon-box {
+            background: var(--sign-mcd);
+            border-color: var(--sign-mcd);
+            color: #ffc20f; /* 标志性金拱门黄 */
+            font-family: "Arial Black", Impact, sans-serif;
+            font-size: 26px;
+        }
+        /* 咖啡站牌特色配色 */
+        .coffee-sign .sign-icon-box {
+            background: #6f4e37;
+            border-color: #5c4033;
+            color: #fff;
+        }
+
+        /* 站牌中部横幅站名标签 */
+        .sign-label {
+            background: #fff;
+            border: 1.5px solid #5c4033;
+            border-radius: 3px;
+            padding: 2px 4px;
+            font-size: 9px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+            margin-top: -1px; /* 紧贴顶部方牌 */
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* 站牌下部金属立柱 */
+        .sign-pillar {
+            width: 5px;
+            height: 35px;
+            background: linear-gradient(90deg, #444 0%, #222 50%, #444 100%);
+            box-shadow: 1px 0 3px rgba(0,0,0,0.2);
+        }
+
+        /* 🌟 中奖高亮时的同步联动联动特效 */
+        .station-node.active .food-circle {
+            transform: scale(1.18);
+            border-color: #ff8c00;
+            box-shadow: 0 0 18px rgba(255,140,0,0.5);
+        }
+        .station-node.active .signpost {
+            transform: translateY(-5px);
+        }
+
+        /* 5个站点在 140px 半径环线上的物理定位调整与站牌相对偏差位移 */
+        .station-node:nth-child(1) { transform: rotate(0deg) translate(140px) rotate(0deg); }
+        .station-node:nth-child(1) .signpost { left: 90px; top: -20px; } /* 咖啡站牌移至圆盘右侧外延 */
+
+        .station-node:nth-child(2) { transform: rotate(72deg) translate(140px) rotate(-72deg); }
+        .station-node:nth-child(2) .signpost { top: 88px; left: -2px; } /* 肠粉站牌移至圆盘下方 */
+
+        .station-node:nth-child(3) { transform: rotate(144deg) translate(140px) rotate(-144deg); }
+        .station-node:nth-child(3) .signpost { left: -78px; top: 10px; } /* 粉面站牌移至左侧偏下 */
+
+        .station-node:nth-child(4) { transform: rotate(216deg) translate(140px) rotate(-216deg); }
+        .station-node:nth-child(4) .signpost { left: -78px; top: -50px; } /* 麦当当站牌移至左侧偏上 */
+
+        .station-node:nth-child(5) { transform: rotate(288deg) translate(140px) rotate(-288deg); }
+        .station-node:nth-child(5) .signpost { top: -95px; left: -2px; } /* 云吞站牌顶到最上方 */
+
+
+        /* 火车驱动盘 */
+        .train-driver {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        /* 小火车实体容器 */
+        .train {
+            position: absolute;
+            top: -25px; 
+            left: calc(50% - 25px);
+            width: 50px; 
+            height: 50px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible; 
+        }
+
+        /* 小火车图片布局 */
+        .train img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* 控制按钮 */
+        .go-btn {
+            margin-top: 50px;
+            padding: 14px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #f5cb83 0%, var(--theme-color) 100%);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 15px rgba(226, 160, 56, 0.4);
+            transition: all 0.2s;
+            z-index: 5;
+        }
+        .go-btn:active {
+            transform: scale(0.95);
+        }
+        .go-btn:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 结果弹窗 */
+        .alert-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: white;
+            padding: 24px 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid var(--theme-color);
+        }
+        .alert-box.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+        .alert-title {
+            font-size: 16px;
+            color: #8c6d53;
+            margin-bottom: 8px;
+        }
+        .alert-result {
+            font-size: 22px;
+            font-weight: bold;
+            color: #d9534f;
+            margin-bottom: 16px;
+        }
+        .alert-close {
+            padding: 6px 20px;
+            background: var(--theme-color);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+
+        @keyframes rotateBgm {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" src="bgm/nuannuan.mp3" loop></audio>
+
+    <button class="music-btn" id="musicBtn" onclick="toggleMusic()">
+        🎵 <span>音乐: 关</span>
+    </button>
+
+    <h1>今早食咩咧！</h1>
+    <div class="subtitle">让元气早餐专列为你决定今天的美味吧</div>
+
+    <div class="station-wrapper">
+        <div class="track"></div>
+
+        <div class="stations-container">
+            <div class="station-node">
+                <div class="food-circle"><img src="image/station1.png" alt="Coffee"></div>
+                <div class="signpost coffee-sign">
+                    <div class="sign-icon-box">☕</div>
+                    <div class="sign-label">Coffee Set站</div>
+                    <div class="sign-pillar"></div>
+                </div>
+            </div>
+
+            <div class="station-node">
+                <div class="food-circle"><img src="image/station2.png" alt="肠粉"></div>
+                <div class="signpost">
+                    <div class="sign-icon-box">🥢</div>
+                    <div class="sign-label">鲜滑肠粉站</div>
+                    <div class="sign-pillar"></div>
+                </div>
+            </div>
+
+            <div class="station-node">
+                <div class="food-circle"><img src="image/station3.png" alt="粉面"></div>
+                <div class="signpost">
+                    <div class="sign-icon-box">🍜</div>
+                    <div class="sign-label">莞式粉面站</div>
+                    <div class="sign-pillar"></div>
+                </div>
+            </div>
+
+            <div class="station-node">
+                <div class="food-circle"><img src="image/station4.png" alt="麦当当"></div>
+                <div class="signpost mcd-sign">
+                    <div class="sign-icon-box">M</div>
+                    <div class="sign-label">麦当当站</div>
+                    <div class="sign-pillar"></div>
+                </div>
+            </div>
+
+            <div class="station-node">
+                <div class="food-circle"><img src="image/station5.png" alt="云吞饺子"></div>
+                <div class="signpost">
+                    <div class="sign-icon-box">🥟</div>
+                    <div class="sign-label">云吞饺子站</div>
+                    <div class="sign-pillar"></div>
+                </div>
+            </div> 
+        </div>
+
+        <div class="train-driver" id="trainDriver">
+            <div class="train">
+                <img src="image/train.gif" alt="🚂" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚂</text></svg>';">
+            </div>
+        </div>
+    </div>
+
+    <button class="go-btn" id="goBtn" onclick="startLottery()">早餐发车！</button>
+
+    <div class="alert-box" id="alertBox">
+        <div class="alert-title">宫主的早餐正马不停蹄地赶来！</div>
+        <div class="alert-result" id="alertResult"></div>
+        <button class="alert-close" onclick="closeAlert()">收到！</button>
+    </div>
+
+    <script>
+        const stations = ['Coffee Set站', '鲜滑肠粉站', '莞式粉面站', '麦当当站', '云吞饺子站'];
+        let currentAngle = 0; 
+        let isRunning = false;
+
+        const bgm = document.getElementById('bgm');
+        const musicBtn = document.getElementById('musicBtn');
+        const trainDriver = document.getElementById('trainDriver');
+        const goBtn = document.getElementById('goBtn');
+        const alertBox = document.getElementById('alertBox');
+        const alertResult = document.getElementById('alertResult');
+        const stationNodes = document.querySelectorAll('.station-node'); // 绑定更新后的节点类名
+
+        function toggleMusic() {
+            if (bgm.paused) {
+                bgm.play().then(() => {
+                    musicBtn.classList.add('playing');
+                    musicBtn.querySelector('span').innerText = "音乐: 开";
+                }).catch(err => console.log("BGM Init Blocked"));
+            } else {
+                bgm.pause();
+                musicBtn.classList.remove('playing');
+                musicBtn.querySelector('span').innerText = "音乐: 关";
+            }
+        }
+
+        function startLottery() {
+            if (isRunning) return;
+            if (bgm.paused) toggleMusic();
+
+            isRunning = true;
+            goBtn.disabled = true;
+            goBtn.innerText = "列车运行中...";
+            stationNodes.forEach(n => n.classList.remove('active'));
+
+            const targetIndex = Math.floor(Math.random() * 5);
+            
+            // 5个站点物理角度
+            const physicalAngles = [90, 162, 234, 306, 18]; 
+            const targetStationAngle = physicalAngles[targetIndex];
+            
+            const duration = 10700; 
+            const minCircles = 3 * 360; 
+            
+            const startAngle = currentAngle;
+            
+            // 计算逆时针环线位移
+            const currentNormalized = (currentAngle % 360 + 360) % 360;
+            const ccwDistance = (currentNormalized - targetStationAngle + 360) % 360;
+            const finalAngle = currentAngle - minCircles - ccwDistance;
+            
+            let startTime = null;
+
+            function updateTrain(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsed = timestamp - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const easeInOutCubic = progress < 0.5 
+                    ? 4 * progress * progress * progress 
+                    : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+                const angle = startAngle + (finalAngle - startAngle) * easeInOutCubic;
+                trainDriver.style.transform = `rotate(${angle}deg)`;
+
+                if (progress < 1) {
+                    requestAnimationFrame(updateTrain);
+                } else {
+                    currentAngle = finalAngle;
+                    isRunning = false;
+                    goBtn.disabled = false;
+                    goBtn.innerText = "早餐发车！";
+
+                    stationNodes[targetIndex].classList.add('active');
+                    alertResult.innerText = `🎰 【${stations[targetIndex]}】 🎰`;
+                    alertBox.classList.add('show');
+                }
+            }
+
+            requestAnimationFrame(updateTrain);
+        }
+
+        function closeAlert() {
+            alertBox.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
